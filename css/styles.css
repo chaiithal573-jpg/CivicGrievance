@@ -1038,7 +1038,101 @@ textarea.form-control {
   align-items: start;
 }
 
-/* Map Containers */
+/* Map Containers & Layer Controls */
+.map-layer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.map-mode-group {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  padding: 0.2rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  gap: 0.2rem;
+}
+
+.map-mode-btn {
+  background: transparent;
+  border: none;
+  padding: 0.32rem 0.65rem;
+  border-radius: 4px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.map-mode-btn.active {
+  background: #ffffff;
+  color: var(--brand-navy);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Village Spelling Autocomplete */
+.autocomplete-wrap {
+  position: relative;
+}
+
+.autocomplete-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 2px;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 600;
+  display: none;
+}
+
+.autocomplete-list.open {
+  display: block;
+}
+
+.autocomplete-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  padding: 0.6rem 0.85rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.autocomplete-item:last-child {
+  border-bottom: none;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item:focus {
+  background: #eff6ff;
+  outline: none;
+}
+
+.autocomplete-item-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--brand-navy);
+}
+
+.autocomplete-item-sub {
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+}
+
 .leaflet-box {
   width: 100%;
   height: 320px;

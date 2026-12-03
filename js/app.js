@@ -1,6 +1,6 @@
 /**
- * Main Application Controller for CivicPulse Shivamogga Frontend
- * Initializes page-specific behaviors based on <body data-page="...">.
+ * Main Application Controller for CivicPulse Shivamogga
+ * Connects all HTML views to the Flask + SQLite backend via CivicStore.
  */
 (function (global) {
   "use strict";
@@ -79,8 +79,9 @@
   /* ========================================================================
      1. Landing / Role Selection Page
      ======================================================================== */
-  function initLanding() {
-    Auth.renderHeader("home");
+  async function initLanding() {
+    const user = await Auth.fetchSession();
+    Auth.renderHeader("home", user);
     Auth.renderFooter();
 
     const notice = Auth.getQueryParam("notice");
@@ -88,7 +89,6 @@
       showInlineAlert("landingNoticeHost", "You have signed out cleanly.", "info");
     }
 
-    const user = Auth.getSession();
     const banner = document.getElementById("activeSessionBanner");
     if (user && banner) {
       const dashHref =
@@ -101,35 +101,13 @@
         </div>
       `;
     }
-
-    const resetBtn = document.getElementById("resetDemoBtn");
-    if (resetBtn) {
-      resetBtn.addEventListener("click", async () => {
-        const ok = await Auth.showConfirmModal({
-          title: "Reset Demo Data",
-          message:
-            "This restores the initial seeded Shivamogga complaints, citizen accounts, and authority account, and signs out your active session.",
-          confirmText: "Reset Data",
-          confirmClass: "btn-danger",
-        });
-        if (!ok) return;
-        Store.resetDemoData();
-        Auth.clearSession();
-        Auth.showToast("Seeded Shivamogga demo data has been restored.", "success");
-        setTimeout(() => global.location.reload(), 600);
-      });
-    }
   }
 
   /* ========================================================================
      2. Citizen Registration Page
      ======================================================================== */
-  function initCitizenRegister() {
-    Auth.renderHeader("citizen-register");
-    Auth.renderFooter();
-    wirePasswordToggles();
-
-    const existing = Auth.getSession();
+  async function initCitizenRegister() {
+    const existing = await Auth.fetchSession();
     if (existing) {
       global.location.replace(
         existing.role === "authority" ? "authority-dashboard.html" : "citizen-dashboard.html"
@@ -137,10 +115,14 @@
       return;
     }
 
+    Auth.renderHeader("citizen-register", null);
+    Auth.renderFooter();
+    wirePasswordToggles();
+
     const form = document.getElementById("citizenRegisterForm");
     if (!form) return;
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       showInlineAlert("registerAlert", "");
 
@@ -220,7 +202,7 @@
       btn.disabled = true;
       btn.textContent = "Creating Account...";
 
-      const res = Store.registerCitizen({
+      const res = await Store.registerCitizen({
         full_name: fullName,
         phone,
         email,
@@ -248,18 +230,18 @@
   /* ========================================================================
      3. Citizen Login Page
      ======================================================================== */
-  function initCitizenLogin() {
-    Auth.renderHeader("citizen-login");
-    Auth.renderFooter();
-    wirePasswordToggles();
-
-    const existing = Auth.getSession();
+  async function initCitizenLogin() {
+    const existing = await Auth.fetchSession();
     if (existing) {
       global.location.replace(
         existing.role === "authority" ? "authority-dashboard.html" : "citizen-dashboard.html"
       );
       return;
     }
+
+    Auth.renderHeader("citizen-login", null);
+    Auth.renderFooter();
+    wirePasswordToggles();
 
     const notice = Auth.getQueryParam("notice");
     const registered = Auth.getQueryParam("registered");
@@ -297,7 +279,7 @@
     const form = document.getElementById("citizenLoginForm");
     if (!form) return;
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       showInlineAlert("citizenLoginAlert", "");
 
@@ -321,13 +303,18 @@
 
       if (!valid) return;
 
-      const res = Store.authenticate(identifier, pw, "citizen");
+      const btn = document.getElementById("citLoginBtn");
+      btn.disabled = true;
+      btn.textContent = "Signing In...";
+
+      const res = await Store.authenticate(identifier, pw, "citizen");
       if (!res.ok) {
+        btn.disabled = false;
+        btn.textContent = "Sign In to Citizen Dashboard";
         showInlineAlert("citizenLoginAlert", res.error);
         return;
       }
 
-      Auth.setSession(res.user);
       Auth.showToast("Welcome back, " + res.user.full_name + "!", "success");
       global.location.href = "citizen-dashboard.html";
     });
@@ -336,18 +323,18 @@
   /* ========================================================================
      4. Authority Login Page
      ======================================================================== */
-  function initAuthorityLogin() {
-    Auth.renderHeader("authority-login");
-    Auth.renderFooter();
-    wirePasswordToggles();
-
-    const existing = Auth.getSession();
+  async function initAuthorityLogin() {
+    const existing = await Auth.fetchSession();
     if (existing) {
       global.location.replace(
         existing.role === "authority" ? "authority-dashboard.html" : "citizen-dashboard.html"
       );
       return;
     }
+
+    Auth.renderHeader("authority-login", null);
+    Auth.renderFooter();
+    wirePasswordToggles();
 
     const notice = Auth.getQueryParam("notice");
     if (notice === "auth_required") {
@@ -371,7 +358,7 @@
     const form = document.getElementById("authorityLoginForm");
     if (!form) return;
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       showInlineAlert("authorityLoginAlert", "");
 
@@ -395,13 +382,18 @@
 
       if (!valid) return;
 
-      const res = Store.authenticate(identifier, pw, "authority");
+      const btn = document.getElementById("authLoginBtn");
+      btn.disabled = true;
+      btn.textContent = "Signing In...";
+
+      const res = await Store.authenticate(identifier, pw, "authority");
       if (!res.ok) {
+        btn.disabled = false;
+        btn.textContent = "Sign In to Authority Dashboard";
         showInlineAlert("authorityLoginAlert", res.error);
         return;
       }
 
-      Auth.setSession(res.user);
       Auth.showToast("Signed in to Authority Console.", "success");
       global.location.href = "authority-dashboard.html";
     });
@@ -410,11 +402,11 @@
   /* ========================================================================
      5. Citizen Dashboard Page
      ======================================================================== */
-  function initCitizenDashboard() {
-    const user = Auth.requireRole("citizen");
+  async function initCitizenDashboard() {
+    const user = await Auth.requireRole("citizen");
     if (!user) return;
 
-    Auth.renderHeader("citizen-dashboard");
+    Auth.renderHeader("citizen-dashboard", user);
     Auth.renderFooter();
 
     if (Auth.getQueryParam("notice") === "role_restricted") {
@@ -430,7 +422,6 @@
     document.getElementById("citizenAddressSubtitle").textContent =
       `${user.street_address}, ${user.city} - ${user.pin_code}`;
 
-    // Populate category filter
     const catSelect = document.getElementById("citCategoryFilter");
     Store.CATEGORIES.forEach((cat) => {
       const opt = document.createElement("option");
@@ -439,9 +430,11 @@
       catSelect.appendChild(opt);
     });
 
-    const allMyComplaints = Store.getComplaintsForCitizen(user.id);
+    const [allMyComplaints, initialNotifs] = await Promise.all([
+      Store.getComplaints(),
+      Store.getNotifications(),
+    ]);
 
-    // Populate summary cards
     document.getElementById("citStatTotal").textContent = allMyComplaints.length;
     document.getElementById("citStatPending").textContent = allMyComplaints.filter(
       (c) => c.status === "Pending"
@@ -515,6 +508,7 @@
               <td>
                 <div class="fw-600">${Auth.escapeHtml(c.title)}</div>
                 <div class="text-sm text-muted">${Auth.escapeHtml(c.address)}</div>
+                ${c.gram_panchayat || c.village ? `<div class="text-sm" style="color:var(--brand-teal);font-weight:600;">${Auth.escapeHtml(c.gram_panchayat || c.village)}${c.district ? " (" + Auth.escapeHtml(c.district) + ")" : ""}</div>` : ""}
               </td>
               <td><span class="category-chip">${Auth.escapeHtml(c.category)}</span></td>
               <td><span class="status-badge ${Auth.statusClass(c.status)}">${Auth.escapeHtml(c.status)}</span></td>
@@ -551,8 +545,7 @@
       `;
     }
 
-    function renderNotifications() {
-      const notifs = Store.getNotificationsForUser(user.id);
+    function renderNotifications(notifs) {
       const unreadCount = notifs.filter((n) => !n.read).length;
       const badge = document.getElementById("unreadBadge");
       if (unreadCount > 0) {
@@ -587,8 +580,8 @@
         .join("");
 
       listEl.querySelectorAll("[data-read-notif]").forEach((link) => {
-        link.addEventListener("click", () => {
-          Store.markNotificationRead(link.getAttribute("data-read-notif"));
+        link.addEventListener("click", async () => {
+          await Store.markNotificationRead(link.getAttribute("data-read-notif"));
         });
       });
     }
@@ -603,24 +596,25 @@
       renderComplaintsTable();
     });
 
-    document.getElementById("markAllReadBtn").addEventListener("click", () => {
-      Store.markAllNotificationsRead(user.id);
-      renderNotifications();
+    document.getElementById("markAllReadBtn").addEventListener("click", async () => {
+      await Store.markAllNotificationsRead();
+      const updated = await Store.getNotifications();
+      renderNotifications(updated);
       Auth.showToast("All notifications marked as read.", "info");
     });
 
     renderComplaintsTable();
-    renderNotifications();
+    renderNotifications(initialNotifs);
   }
 
   /* ========================================================================
      6. Submit Complaint Page
      ======================================================================== */
-  function initSubmitComplaint() {
-    const user = Auth.requireRole("citizen");
+  async function initSubmitComplaint() {
+    const user = await Auth.requireRole("citizen");
     if (!user) return;
 
-    Auth.renderHeader("submit-complaint");
+    Auth.renderHeader("submit-complaint", user);
     Auth.renderFooter();
 
     const catSelect = document.getElementById("cmpCategory");
@@ -631,47 +625,181 @@
       catSelect.appendChild(opt);
     });
 
-    const officeSelect = document.getElementById("cmpOffice");
-    Store.LOCAL_OFFICES.forEach((office) => {
-      const opt = document.createElement("option");
-      opt.value = office;
-      opt.textContent = office;
-      officeSelect.appendChild(opt);
+    const districtSelect = document.getElementById("cmpDistrictFilter");
+    const villageInput = document.getElementById("cmpVillageSearch");
+    const autocompleteList = document.getElementById("villageAutocompleteList");
+    const villageMeta = document.getElementById("selectedVillageMeta");
+    const gpInput = document.getElementById("cmpGramPanchayat");
+    const gpDatalist = document.getElementById("gpSuggestionsList");
+    const addressInput = document.getElementById("cmpAddress");
+
+    function populateGpSuggestions(villageName, talukName) {
+      const suggestions = [];
+      if (villageName) {
+        suggestions.push(`${villageName} Gram Panchayat`);
+      }
+      if (talukName) {
+        suggestions.push(`${talukName} Gram Panchayat`);
+        suggestions.push(`${talukName} Town Panchayat / Municipality`);
+      }
+      Store.LOCAL_OFFICES.forEach((o) => {
+        if (!suggestions.includes(o)) suggestions.push(o);
+      });
+      gpDatalist.innerHTML = suggestions
+        .map((s) => `<option value="${Auth.escapeHtml(s)}"></option>`)
+        .join("");
+    }
+
+    populateGpSuggestions("", "");
+
+    Store.getDistricts().then((districts) => {
+      districts.forEach((d) => {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = d;
+        districtSelect.appendChild(opt);
+      });
     });
 
     let selectedLat = null;
     let selectedLng = null;
-    let imageDataUrl = "";
-    let imageFileName = "";
+    let selectedPhotoFile = null;
+    let selectedVillage = { name: "", taluk: "", district: "" };
+    let searchTimer = null;
 
     const coordsDisplay = document.getElementById("coordsDisplay");
     const gpsStatusMsg = document.getElementById("gpsStatusMsg");
+    const streetViewHost = document.getElementById("submitStreetViewHost");
+    const streetViewLink = document.getElementById("submitStreetViewLink");
+    const satExternalLink = document.getElementById("submitSatExternalLink");
 
     function updateCoordsUi(lat, lng) {
       if (typeof lat === "number" && typeof lng === "number") {
         selectedLat = Number(lat.toFixed(6));
         selectedLng = Number(lng.toFixed(6));
         coordsDisplay.textContent = `${selectedLat}, ${selectedLng}`;
+        streetViewLink.href = MapUtils.buildStreetViewUrl(selectedLat, selectedLng);
+        satExternalLink.href = MapUtils.buildSatelliteMapsUrl(selectedLat, selectedLng);
+        streetViewHost.classList.remove("hidden");
       } else {
         selectedLat = null;
         selectedLng = null;
         coordsDisplay.textContent = "None (Manual address only)";
+        streetViewHost.classList.add("hidden");
+      }
+    }
+
+    function applySelectedVillage(v, { panMap = true, overwriteGp = true } = {}) {
+      if (!v) return;
+      selectedVillage = {
+        name: v.name || "",
+        taluk: v.taluk || "",
+        district: v.district || "",
+      };
+      villageInput.value = v.name;
+      setFieldError("cmpVillageSearch", "errCmpVillage", "");
+
+      const distLabel = v.distance_km !== undefined ? ` (~${v.distance_km} km from pin)` : "";
+      villageMeta.textContent = `Selected: ${v.name}, ${v.taluk} Taluk, ${v.district} District, Karnataka${distLabel}`;
+      populateGpSuggestions(v.name, v.taluk);
+
+      if (overwriteGp || !gpInput.value.trim()) {
+        gpInput.value = v.suggested_gp || `${v.name} Gram Panchayat`;
+        setFieldError("cmpGramPanchayat", "errCmpOffice", "");
+      }
+
+      if (!addressInput.value.trim()) {
+        addressInput.value = `${v.name}, ${v.taluk} Taluk, ${v.district} District, Karnataka`;
+      }
+
+      if (panMap && typeof v.latitude === "number" && typeof v.longitude === "number") {
+        updateCoordsUi(v.latitude, v.longitude);
+        if (pickerMap) pickerMap.setCoordinates(v.latitude, v.longitude, 17);
+        gpsStatusMsg.textContent =
+          "Map zoomed to " + v.name + ". Switch to Satellite (Houses) above to see houses and drag/click the pin onto the exact spot.";
+      }
+    }
+
+    async function runVillageSearch() {
+      const q = villageInput.value.trim();
+      const dist = districtSelect.value;
+      if (q.length < 2 && !dist) {
+        autocompleteList.classList.remove("open");
+        autocompleteList.innerHTML = "";
+        return;
+      }
+
+      const matches = await Store.searchVillages(q, dist);
+      if (matches.length === 0) {
+        autocompleteList.innerHTML =
+          '<div class="autocomplete-item"><span class="autocomplete-item-title">No matching Karnataka village found</span><span class="autocomplete-item-sub">Check spelling, clear District filter, or keep typing your locality manually.</span></div>';
+        autocompleteList.classList.add("open");
+        return;
+      }
+
+      autocompleteList.innerHTML = matches
+        .map(
+          (v, idx) => `
+          <button type="button" class="autocomplete-item" role="option" data-v-idx="${idx}">
+            <span class="autocomplete-item-title">${Auth.escapeHtml(v.name)}</span>
+            <span class="autocomplete-item-sub">${Auth.escapeHtml(v.taluk)} Taluk, ${Auth.escapeHtml(v.district)} District • Suggested: ${Auth.escapeHtml(v.suggested_gp)}</span>
+          </button>
+        `
+        )
+        .join("");
+      autocompleteList.classList.add("open");
+
+      autocompleteList.querySelectorAll("[data-v-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const picked = matches[Number(btn.getAttribute("data-v-idx"))];
+          autocompleteList.classList.remove("open");
+          applySelectedVillage(picked, { panMap: true, overwriteGp: true });
+        });
+      });
+    }
+
+    villageInput.addEventListener("input", () => {
+      selectedVillage = {
+        name: villageInput.value.trim(),
+        taluk: "",
+        district: districtSelect.value,
+      };
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(runVillageSearch, 180);
+    });
+
+    districtSelect.addEventListener("change", () => {
+      if (villageInput.value.trim().length >= 1 || districtSelect.value) {
+        runVillageSearch();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".autocomplete-wrap")) {
+        autocompleteList.classList.remove("open");
+      }
+    });
+
+    async function syncNearestVillageForPin(lat, lng) {
+      const nearest = await Store.getNearestVillage(lat, lng);
+      if (nearest && (!villageInput.value.trim() || selectedVillage.name === nearest.name || !selectedVillage.taluk)) {
+        applySelectedVillage(nearest, { panMap: false, overwriteGp: !gpInput.value.trim() });
       }
     }
 
     const pickerMap = MapUtils.createPickerMap("submitPickerMap", null, null, (lat, lng) => {
       updateCoordsUi(lat, lng);
       gpsStatusMsg.textContent =
-        "Map pin updated. Drag the pin to fine-tune or enter additional street details above.";
+        "Map pin updated. Drag the pin onto the exact house/street or edit the address above.";
+      syncNearestVillageForPin(lat, lng);
     });
 
-    // GPS Detection
     const detectGpsBtn = document.getElementById("detectGpsBtn");
     detectGpsBtn.addEventListener("click", () => {
       if (!navigator.geolocation) {
         gpsStatusMsg.textContent =
-          "Geolocation is not supported by this browser. Please click on the map or enter the street address manually.";
-        Auth.showToast("Geolocation unavailable — use map click or manual address.", "warning");
+          "Geolocation is not supported by this browser. Search your village above, click on the map, or enter the street address manually.";
+        Auth.showToast("Geolocation unavailable — use village search or manual address.", "warning");
         return;
       }
 
@@ -680,15 +808,16 @@
       gpsStatusMsg.textContent = "Requesting browser location permission...";
 
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
+        async (pos) => {
           detectGpsBtn.disabled = false;
           detectGpsBtn.textContent = "Use My GPS Location";
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
           updateCoordsUi(lat, lng);
-          if (pickerMap) pickerMap.setCoordinates(lat, lng);
+          if (pickerMap) pickerMap.setCoordinates(lat, lng, 18);
+          await syncNearestVillageForPin(lat, lng);
           gpsStatusMsg.textContent =
-            "GPS coordinates captured! Please verify the readable street/area address above.";
+            "GPS coordinates captured! Inspect the Satellite view and verify the village, Gram Panchayat, and address.";
           Auth.showToast("GPS coordinates captured.", "success");
         },
         (err) => {
@@ -712,7 +841,6 @@
       gpsStatusMsg.textContent = "Map pin cleared. Complaint will use your manual street address.";
     });
 
-    // Image Upload & Resize Helper (keeps localStorage lean while preserving crisp preview)
     function handleSelectedFile(file) {
       setFieldError("cmpPhotoFile", "errCmpPhoto", "");
       if (!file) return;
@@ -727,35 +855,12 @@
         return;
       }
 
+      selectedPhotoFile = file;
       const reader = new FileReader();
       reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = 1000;
-          let width = img.width;
-          let height = img.height;
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-          imageDataUrl = canvas.toDataURL("image/jpeg", 0.78);
-          imageFileName = file.name;
-
-          document.getElementById("photoPreviewImg").src = imageDataUrl;
-          document.getElementById("photoFileName").textContent = file.name;
-          document.getElementById("photoPreviewWrap").classList.add("visible");
-        };
-        img.src = ev.target.result;
+        document.getElementById("photoPreviewImg").src = ev.target.result;
+        document.getElementById("photoFileName").textContent = file.name;
+        document.getElementById("photoPreviewWrap").classList.add("visible");
       };
       reader.readAsDataURL(file);
     }
@@ -767,24 +872,23 @@
       handleSelectedFile(e.target.files[0]);
     });
     document.getElementById("removePhotoBtn").addEventListener("click", () => {
-      imageDataUrl = "";
-      imageFileName = "";
+      selectedPhotoFile = null;
       document.getElementById("cmpPhotoFile").value = "";
       document.getElementById("cmpCameraFile").value = "";
       document.getElementById("photoPreviewWrap").classList.remove("visible");
     });
 
-    // Form Submission with Confirmation
     const form = document.getElementById("submitComplaintForm");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       showInlineAlert("submitAlert", "");
 
       const category = catSelect.value;
-      const office = officeSelect.value;
+      const villageName = villageInput.value.trim();
+      const gramPanchayat = gpInput.value.trim();
       const title = document.getElementById("cmpTitle").value.trim();
       const description = document.getElementById("cmpDescription").value.trim();
-      const address = document.getElementById("cmpAddress").value.trim();
+      const address = addressInput.value.trim();
 
       let valid = true;
 
@@ -795,11 +899,18 @@
         setFieldError("cmpCategory", "errCmpCategory", "");
       }
 
-      if (!office) {
-        setFieldError("cmpOffice", "errCmpOffice", "Select a local ward or office.");
+      if (villageName.length < 2) {
+        setFieldError("cmpVillageSearch", "errCmpVillage", "Search and select or enter your Karnataka village.");
         valid = false;
       } else {
-        setFieldError("cmpOffice", "errCmpOffice", "");
+        setFieldError("cmpVillageSearch", "errCmpVillage", "");
+      }
+
+      if (gramPanchayat.length < 3) {
+        setFieldError("cmpGramPanchayat", "errCmpOffice", "Enter or select the Gram Panchayat / local office.");
+        valid = false;
+      } else {
+        setFieldError("cmpGramPanchayat", "errCmpOffice", "");
       }
 
       if (title.length < 5) {
@@ -838,7 +949,7 @@
 
       const confirmed = await Auth.showConfirmModal({
         title: "Confirm Complaint Submission",
-        message: `Submit "${title}" under ${category} for ${office}?`,
+        message: `Submit "${title}" under ${category} to ${gramPanchayat}?`,
         confirmText: "Submit Complaint",
         confirmClass: "btn-primary",
       });
@@ -848,13 +959,15 @@
       btn.disabled = true;
       btn.textContent = "Submitting...";
 
-      const res = Store.createComplaint(user.id, {
+      const res = await Store.createComplaint({
         category,
-        local_office: office,
+        district: selectedVillage.district || districtSelect.value || "",
+        taluk: selectedVillage.taluk || "",
+        village: villageName,
+        gram_panchayat: gramPanchayat,
         title,
         description,
-        image_data: imageDataUrl,
-        image_name: imageFileName,
+        photoFile: selectedPhotoFile,
         address,
         latitude: selectedLat,
         longitude: selectedLng,
@@ -879,14 +992,14 @@
   /* ========================================================================
      7. Complaint Detail & Tracking Page
      ======================================================================== */
-  function initComplaintDetail() {
-    const user = Auth.getSession();
-    if (!user) {
-      global.location.replace("citizen-login.html?notice=auth_required");
-      return;
-    }
+  async function initComplaintDetail() {
+    const user = await Auth.requireRole();
+    if (!user) return;
 
-    Auth.renderHeader(user.role === "authority" ? "authority-dashboard" : "citizen-dashboard");
+    Auth.renderHeader(
+      user.role === "authority" ? "authority-dashboard" : "citizen-dashboard",
+      user
+    );
     Auth.renderFooter();
 
     const backLink = document.getElementById("detailBackLink");
@@ -896,13 +1009,9 @@
       user.role === "authority" ? "← Back to Authority Console" : "← Back to Dashboard";
 
     const idParam = Auth.getQueryParam("id");
-    const cmp = idParam ? Store.getComplaintById(idParam) : null;
+    const cmp = idParam ? await Store.getComplaintById(idParam) : null;
 
-    // Enforce citizen isolation (citizens can view ONLY their own complaints)
-    const allowed =
-      cmp && (user.role === "authority" || cmp.user_id === user.id);
-
-    if (!allowed) {
+    if (!cmp) {
       document.getElementById("detailTitle").textContent = "Access Restricted or Not Found";
       document.getElementById("detailNotFound").classList.remove("hidden");
       return;
@@ -911,7 +1020,7 @@
     if (Auth.getQueryParam("submitted") === "1") {
       showInlineAlert(
         "detailBannerHost",
-        `Your complaint has been saved with Reference ID ${cmp.reference_id}. Track status updates below.`,
+        `Your complaint has been saved in the database with Reference ID ${cmp.reference_id}. Track status updates below.`,
         "success"
       );
     }
@@ -930,17 +1039,27 @@
         : `Submitted on ${Auth.formatDateTime(cmp.created_at)}`;
 
     document.getElementById("detailDescription").textContent = cmp.description;
-    document.getElementById("detailOffice").textContent = cmp.local_office || "Shivamogga Ward";
+    document.getElementById("detailOffice").textContent =
+      cmp.gram_panchayat || cmp.local_office || "Karnataka Gram Panchayat";
+    const areaParts = [
+      cmp.village,
+      cmp.taluk ? `${cmp.taluk} Taluk` : "",
+      cmp.district ? `${cmp.district} Dist.` : "",
+    ].filter(Boolean);
+    document.getElementById("detailVillageArea").textContent =
+      areaParts.length > 0 ? areaParts.join(", ") : "Shivamogga, Karnataka";
     document.getElementById("detailWorker").textContent =
       cmp.assigned_worker || "Not yet assigned";
-    document.getElementById("detailCreatedAt").textContent = Auth.formatDateTime(cmp.created_at);
-    document.getElementById("detailUpdatedAt").textContent = Auth.formatDateTime(cmp.updated_at);
+    document.getElementById("detailCreatedAt").textContent =
+      "Submitted: " + Auth.formatDateTime(cmp.created_at);
+    document.getElementById("detailUpdatedAt").textContent =
+      "Updated: " + Auth.formatDateTime(cmp.updated_at);
 
     const photoHost = document.getElementById("detailPhotoHost");
-    if (cmp.image_data) {
+    if (cmp.image_url) {
+      const resolvedImgUrl = Store.resolveAssetUrl(cmp.image_url);
       photoHost.innerHTML = `
-        <img src="${cmp.image_data}" alt="Uploaded evidence for ${Auth.escapeHtml(cmp.reference_id)}" class="complaint-photo-full" />
-        <p class="text-sm text-muted mt-1 mb-0">File: ${Auth.escapeHtml(cmp.image_name || "complaint-photo.jpg")}</p>
+        <img src="${Auth.escapeHtml(resolvedImgUrl)}" alt="Uploaded evidence for ${Auth.escapeHtml(cmp.reference_id)}" class="complaint-photo-full" />
       `;
     } else {
       photoHost.innerHTML =
@@ -952,6 +1071,21 @@
     document.getElementById("detailCoordsText").textContent = hasCoords
       ? `Coordinates: ${cmp.latitude.toFixed(5)}, ${cmp.longitude.toFixed(5)}`
       : "Coordinates: Not provided (Manual address entry)";
+
+    const svActions = document.getElementById("detailStreetViewActions");
+    if (hasCoords && svActions) {
+      document.getElementById("detailStreetViewLink").href = MapUtils.buildStreetViewUrl(
+        cmp.latitude,
+        cmp.longitude
+      );
+      document.getElementById("detailSatExternalLink").href = MapUtils.buildSatelliteMapsUrl(
+        cmp.latitude,
+        cmp.longitude
+      );
+      svActions.classList.remove("hidden");
+    } else if (svActions) {
+      svActions.classList.add("hidden");
+    }
 
     MapUtils.renderSingleComplaintMap(
       "detailMapBox",
@@ -967,15 +1101,15 @@
   /* ========================================================================
      8. Authority Dashboard & Complaint Management Page
      ======================================================================== */
-  function initAuthorityDashboard() {
-    const user = Auth.requireRole("authority");
+  async function initAuthorityDashboard() {
+    const user = await Auth.requireRole("authority");
     if (!user) return;
 
-    Auth.renderHeader("authority-dashboard");
+    Auth.renderHeader("authority-dashboard", user);
     Auth.renderFooter();
 
     document.getElementById("authorityOfficerSubtitle").textContent =
-      `Signed in as ${user.full_name} • Shivamogga Municipal Prototype`;
+      `Signed in as ${user.full_name} • Shivamogga Municipal Console`;
 
     const catFilter = document.getElementById("authCategoryFilter");
     Store.CATEGORIES.forEach((cat) => {
@@ -1003,15 +1137,15 @@
     const mapPanel = document.getElementById("authorityMapPanel");
 
     const overviewMap = MapUtils.createMultiComplaintMap("authorityOverviewMap");
+    let allComplaintsCache = await Store.getComplaints();
     let activeComplaintId = null;
 
     function getFilteredComplaints() {
-      const all = Store.getAllComplaints();
       const q = searchInput.value.trim().toLowerCase();
       const st = statusFilter.value;
       const cat = catFilter.value;
 
-      return all.filter((c) => {
+      return allComplaintsCache.filter((c) => {
         if (st && c.status !== st) return false;
         if (cat && c.category !== cat) return false;
         if (
@@ -1019,7 +1153,11 @@
           !c.reference_id.toLowerCase().includes(q) &&
           !c.title.toLowerCase().includes(q) &&
           !c.address.toLowerCase().includes(q) &&
-          !c.citizen_name.toLowerCase().includes(q)
+          !(c.village || "").toLowerCase().includes(q) &&
+          !(c.taluk || "").toLowerCase().includes(q) &&
+          !(c.district || "").toLowerCase().includes(q) &&
+          !(c.gram_panchayat || "").toLowerCase().includes(q) &&
+          !(c.citizen_name || "").toLowerCase().includes(q)
         ) {
           return false;
         }
@@ -1028,7 +1166,7 @@
     }
 
     function refreshSummaryAndBanner() {
-      const all = Store.getAllComplaints();
+      const all = allComplaintsCache;
       const pendingCount = all.filter((c) => c.status === "Pending").length;
 
       document.getElementById("authStatTotal").textContent = all.length;
@@ -1060,9 +1198,12 @@
       }
     }
 
-    function openInspectModal(complaintId) {
-      const cmp = Store.getComplaintById(complaintId);
-      if (!cmp) return;
+    async function openInspectModal(complaintId) {
+      const cmp = await Store.getComplaintById(complaintId);
+      if (!cmp) {
+        Auth.showToast("Unable to load complaint details.", "error");
+        return;
+      }
 
       activeComplaintId = cmp.id;
       document.getElementById("modalCmpRef").textContent = cmp.reference_id;
@@ -1078,7 +1219,15 @@
       document.getElementById("modalCmpCitizen").textContent = cmp.citizen_name;
       document.getElementById("modalCmpContact").textContent =
         `${cmp.citizen_phone} • ${cmp.citizen_email}`;
-      document.getElementById("modalCmpOffice").textContent = cmp.local_office || "Shivamogga";
+      const modalAreaParts = [
+        cmp.village,
+        cmp.taluk ? `${cmp.taluk} Taluk` : "",
+        cmp.district ? `${cmp.district} Dist.` : "",
+      ].filter(Boolean);
+      document.getElementById("modalCmpVillageArea").textContent =
+        modalAreaParts.length > 0 ? modalAreaParts.join(", ") : "Shivamogga, Karnataka";
+      document.getElementById("modalCmpOffice").textContent =
+        cmp.gram_panchayat || cmp.local_office || "Karnataka";
       document.getElementById("modalCmpAddress").textContent = cmp.address;
 
       const hasCoords = typeof cmp.latitude === "number" && typeof cmp.longitude === "number";
@@ -1086,9 +1235,25 @@
         ? `${cmp.latitude.toFixed(5)}, ${cmp.longitude.toFixed(5)}`
         : "Manual address only (no GPS coordinates)";
 
+      const modalSvHost = document.getElementById("modalStreetViewHost");
+      if (hasCoords && modalSvHost) {
+        document.getElementById("modalStreetViewLink").href = MapUtils.buildStreetViewUrl(
+          cmp.latitude,
+          cmp.longitude
+        );
+        document.getElementById("modalSatExternalLink").href = MapUtils.buildSatelliteMapsUrl(
+          cmp.latitude,
+          cmp.longitude
+        );
+        modalSvHost.classList.remove("hidden");
+      } else if (modalSvHost) {
+        modalSvHost.classList.add("hidden");
+      }
+
       const photoHost = document.getElementById("modalCmpPhotoHost");
-      if (cmp.image_data) {
-        photoHost.innerHTML = `<img src="${cmp.image_data}" alt="Complaint evidence photo" class="complaint-photo-full" />`;
+      if (cmp.image_url) {
+        const resolvedImgUrl = Store.resolveAssetUrl(cmp.image_url);
+        photoHost.innerHTML = `<img src="${Auth.escapeHtml(resolvedImgUrl)}" alt="Complaint evidence photo" class="complaint-photo-full" />`;
       } else {
         photoHost.innerHTML =
           '<div class="text-sm text-muted" style="padding:0.75rem;background:#f8fafc;border:1px solid var(--border-color);border-radius:6px;">No photo uploaded by citizen.</div>';
@@ -1096,7 +1261,8 @@
 
       renderTimeline(document.getElementById("modalCmpTimeline"), cmp.updates);
 
-      // Populate form
+      document.getElementById("authGramPanchayat").value =
+        cmp.gram_panchayat || cmp.local_office || "";
       presetWorker.value = Store.MUNICIPAL_TEAMS.includes(cmp.assigned_worker)
         ? cmp.assigned_worker
         : "";
@@ -1189,7 +1355,6 @@
         });
       }
 
-      // Update Map Markers & No-GPS Fallback List
       if (overviewMap) {
         overviewMap.updateMarkers(filtered, openInspectModal);
       }
@@ -1225,7 +1390,6 @@
       }
     }
 
-    // Tab switching
     tabList.addEventListener("click", () => {
       tabList.classList.add("active");
       tabMap.classList.remove("active");
@@ -1245,7 +1409,6 @@
       if (overviewMap) overviewMap.invalidateSize();
     });
 
-    // Filters
     searchInput.addEventListener("input", renderAllViews);
     statusFilter.addEventListener("change", renderAllViews);
     catFilter.addEventListener("change", renderAllViews);
@@ -1256,7 +1419,6 @@
       renderAllViews();
     });
 
-    // Worker preset sync + smart status suggestion
     presetWorker.addEventListener("change", () => {
       if (presetWorker.value) {
         document.getElementById("authCustomWorker").value = presetWorker.value;
@@ -1267,12 +1429,12 @@
       }
     });
 
-    // Save assignment & status update
     document.getElementById("authorityManageForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!activeComplaintId) return;
 
-      const currentCmp = Store.getComplaintById(activeComplaintId);
+      const currentCmp = allComplaintsCache.find((c) => String(c.id) === String(activeComplaintId));
+      const gramPanchayat = document.getElementById("authGramPanchayat").value.trim();
       const assignedWorker = document.getElementById("authCustomWorker").value.trim();
       const newStatus = document.getElementById("authNewStatus").value;
       const note = document.getElementById("authProgressNote").value.trim();
@@ -1286,21 +1448,29 @@
       }
 
       if (newStatus === "Resolved") {
+        const refLabel = currentCmp ? currentCmp.reference_id : "this complaint";
         const confirmed = await Auth.showConfirmModal({
           title: "Confirm Resolution",
-          message: `Mark ${currentCmp.reference_id} as Resolved? The citizen will see this update on their dashboard.`,
+          message: `Mark ${refLabel} as Resolved? The citizen will see this update on their dashboard.`,
           confirmText: "Mark Resolved",
           confirmClass: "btn-teal",
         });
         if (!confirmed) return;
       }
 
-      const res = Store.assignAndUpdateComplaint(activeComplaintId, user, {
+      const saveBtn = document.getElementById("saveManageBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+
+      const res = await Store.assignAndUpdateComplaint(activeComplaintId, {
+        gramPanchayat,
         assignedWorker,
-        previousWorker: currentCmp ? currentCmp.assigned_worker : "",
         newStatus,
         note,
       });
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save Assignment & Status Update";
 
       if (!res.ok) {
         showInlineAlert("modalManageError", res.error);
@@ -1311,7 +1481,8 @@
         `${res.complaint.reference_id} updated to ${res.complaint.status}.`,
         "success"
       );
-      openInspectModal(activeComplaintId);
+      allComplaintsCache = await Store.getComplaints();
+      await openInspectModal(activeComplaintId);
       renderAllViews();
     });
 

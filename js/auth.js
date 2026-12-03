@@ -1,38 +1,17 @@
 /**
- * CivicUI & Auth Session Helpers
- * Handles role-based route protection (prototype client guard),
- * unified navigation bar, toast notifications, confirmation modals, and profile view.
+ * CivicUI & Server-Session Auth Helpers
+ * Queries Flask session (/api/auth/me), renders responsive navigation & footer,
+ * toast alerts, confirmation modals, and profile view.
  */
 (function (global) {
   "use strict";
 
-  const SESSION_KEY = "civic_shivamogga_session_v1";
-
-  function getSession() {
-    try {
-      const raw = global.localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!parsed || !parsed.userId) return null;
-      return global.CivicStore.getUserById(parsed.userId);
-    } catch (_err) {
-      return null;
-    }
+  async function fetchSession() {
+    return global.CivicStore.fetchCurrentUser();
   }
 
-  function setSession(user) {
-    global.localStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify({ userId: user.id, role: user.role, loginAt: new Date().toISOString() })
-    );
-  }
-
-  function clearSession() {
-    global.localStorage.removeItem(SESSION_KEY);
-  }
-
-  function requireRole(expectedRole) {
-    const user = getSession();
+  async function requireRole(expectedRole) {
+    const user = await fetchSession();
     if (!user) {
       const target =
         expectedRole === "authority" ? "authority-login.html" : "citizen-login.html";
@@ -210,10 +189,16 @@
     backdrop.classList.add("open");
   }
 
-  function renderHeader(activePage) {
-    const user = getSession();
+  function renderHeader(activePage, user) {
     const headerHost = document.getElementById("siteHeader");
     if (!headerHost) return;
+
+    const fileProtocolWarning =
+      global.location.protocol === "file:"
+        ? `<div class="alert alert-warning" style="margin:0;border-radius:0;justify-content:center;">
+             <span>Opened via <code>file://</code>. Session cookies require HTTP — open <a href="http://127.0.0.1:5000/index.html" class="fw-600">http://127.0.0.1:5000/index.html</a> instead.</span>
+           </div>`
+        : "";
 
     let navLinksHtml = "";
     if (!user) {
@@ -253,10 +238,11 @@
       : "citizen-dashboard.html";
 
     headerHost.innerHTML = `
+      ${fileProtocolWarning}
       <div class="prototype-strip">
         <div class="container">
           <span><strong>Shivamogga, Karnataka</strong> • Public Grievance &amp; Civic Issue Reporting System</span>
-          <span>Academic Working Prototype (Local Browser Store — Ready for Flask + SQLite Backend)</span>
+          <span>Flask + SQLite Academic Prototype • Server-Enforced Sessions &amp; Roles</span>
         </div>
       </div>
       <header class="site-header">
@@ -315,7 +301,7 @@
           confirmClass: "btn-primary",
         });
         if (!confirmed) return;
-        clearSession();
+        await global.CivicStore.logout();
         global.location.href = "index.html?notice=logged_out";
       });
     }
@@ -328,7 +314,7 @@
       <footer class="site-footer">
         <div class="container footer-inner">
           <span>CivicPulse Shivamogga — Academic Prototype for Local Civic Issue Tracking (Karnataka, India)</span>
-          <span>Notice: Prototype data is stored locally in your browser until connected to the Flask + SQLite backend.</span>
+          <span>Powered by Python Flask &amp; SQLite • Demo accounts seeded via seed.py</span>
         </div>
       </footer>
     `;
@@ -339,9 +325,7 @@
   }
 
   global.CivicAuth = {
-    getSession,
-    setSession,
-    clearSession,
+    fetchSession,
     requireRole,
     renderHeader,
     renderFooter,

@@ -153,9 +153,14 @@
             <div style="background:#f8fafc;border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:0.85rem;font-size:0.88rem;display:grid;gap:0.4rem;" class="mb-2">
               <div><strong>Citizen:</strong> <span id="modalCmpCitizen">---</span></div>
               <div><strong>Contact:</strong> <span id="modalCmpContact">---</span></div>
-              <div><strong>Ward / Office:</strong> <span id="modalCmpOffice">---</span></div>
+              <div><strong>Village / Taluk / District:</strong> <span id="modalCmpVillageArea">---</span></div>
+              <div><strong>Gram Panchayat / Office:</strong> <span id="modalCmpOffice">---</span></div>
               <div><strong>Location Address:</strong> <span id="modalCmpAddress">---</span></div>
               <div><strong>GPS Coordinates:</strong> <span id="modalCmpCoords">---</span></div>
+              <div id="modalStreetViewHost" class="hidden" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
+                <a id="modalStreetViewLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Open Google Street View</a>
+                <a id="modalSatExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Open Satellite View</a>
+              </div>
             </div>
 
             <div id="modalCmpPhotoHost" class="mb-2"></div>
@@ -172,7 +177,17 @@
               </div>
               <div class="card-body">
                 <div class="form-group">
-                  <label class="form-label" for="authPresetWorker">Select Municipal Team / Worker</label>
+                  <label class="form-label" for="authGramPanchayat">Assigned Gram Panchayat / Office</label>
+                  <input
+                    type="text"
+                    id="authGramPanchayat"
+                    class="form-control"
+                    placeholder="e.g., Abbalagere Gram Panchayat"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="authPresetWorker">Select Municipal / GP Team</label>
                   <select id="authPresetWorker" class="form-control">
                     <option value="">-- Choose team or type custom below --</option>
                   </select>

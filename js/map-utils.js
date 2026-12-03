@@ -1,14 +1,120 @@
 /**
- * Leaflet + OpenStreetMap Helpers centered on Shivamogga, Karnataka, India.
- * Provides interactive pin picker, single-issue read-only map, and multi-marker authority map.
+ * Leaflet + OpenStreetMap + Esri High-Resolution Satellite & Hybrid Helpers.
+ * Centered on Karnataka (Shivamogga default) with zoom up to 19 to show individual houses,
+ * plus direct Street View panorama links for pinned coordinates.
  */
 (function (global) {
   "use strict";
 
-  const DEFAULT_CENTER = [13.9299, 75.5681]; // Shivamogga
+  const DEFAULT_CENTER = [13.9299, 75.5681]; // Shivamogga, Karnataka
 
   function isLeafletReady() {
     return typeof global.L !== "undefined";
+  }
+
+  function buildStreetViewUrl(lat, lng) {
+    return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${encodeURIComponent(
+      lat
+    )},${encodeURIComponent(lng)}`;
+  }
+
+  function buildSatelliteMapsUrl(lat, lng) {
+    return `https://www.google.com/maps/@${encodeURIComponent(lat)},${encodeURIComponent(
+      lng
+    )},19z/data=!3m1!1e3`;
+  }
+
+  function createLayerSet() {
+    const L = global.L;
+    const street = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19,
+    });
+
+    const satelliteBase = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics",
+        maxZoom: 19,
+        maxNativeZoom: 18,
+      }
+    );
+
+    const hybridSat = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics",
+        maxZoom: 19,
+        maxNativeZoom: 18,
+      }
+    );
+    const hybridRoads = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 19,
+        maxNativeZoom: 18,
+      }
+    );
+    const hybridLabels = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 19,
+        maxNativeZoom: 18,
+      }
+    );
+
+    const hybrid = L.layerGroup([hybridSat, hybridRoads, hybridLabels]);
+
+    return { street, satellite: satelliteBase, hybrid };
+  }
+
+  function attachLayerBar(map, mapContainerEl, initialMode = "hybrid") {
+    const layers = createLayerSet();
+    let activeMode = initialMode in layers ? initialMode : "hybrid";
+    layers[activeMode].addTo(map);
+
+    const existingBar = mapContainerEl.previousElementSibling;
+    const hasOwnBar = existingBar && existingBar.classList.contains("map-layer-bar");
+    const bar = hasOwnBar ? existingBar : document.createElement("div");
+
+    if (!hasOwnBar) {
+      bar.className = "map-layer-bar";
+      mapContainerEl.parentNode.insertBefore(bar, mapContainerEl);
+    }
+
+    bar.innerHTML = `
+      <div class="map-mode-group" role="group" aria-label="Map View Mode">
+        <button type="button" class="map-mode-btn ${activeMode === "street" ? "active" : ""}" data-mode="street">Street Map</button>
+        <button type="button" class="map-mode-btn ${activeMode === "satellite" ? "active" : ""}" data-mode="satellite">Satellite (Houses)</button>
+        <button type="button" class="map-mode-btn ${activeMode === "hybrid" ? "active" : ""}" data-mode="hybrid">Satellite + Labels</button>
+      </div>
+      <span class="text-sm text-muted">Zoom in to inspect roads &amp; individual houses</span>
+    `;
+
+    bar.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.getAttribute("data-mode");
+        if (nextMode === activeMode || !(nextMode in layers)) return;
+        map.removeLayer(layers[activeMode]);
+        layers[nextMode].addTo(map);
+        activeMode = nextMode;
+        bar.querySelectorAll("[data-mode]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-mode") === activeMode);
+        });
+      });
+    });
+
+    return {
+      setMode(mode) {
+        if (!(mode in layers) || mode === activeMode) return;
+        map.removeLayer(layers[activeMode]);
+        layers[mode].addTo(map);
+        activeMode = mode;
+        bar.querySelectorAll("[data-mode]").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-mode") === activeMode);
+        });
+      },
+    };
   }
 
   function renderOfflineFallback(containerEl, lat, lng, label) {
@@ -16,15 +122,18 @@
     const coordsText = hasCoords
       ? `${lat.toFixed(5)}, ${lng.toFixed(5)}`
       : "No GPS coordinates attached";
-    const osmLink = hasCoords
-      ? `<a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">View on OpenStreetMap</a>`
+    const links = hasCoords
+      ? `<div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center;">
+           <a href="${buildStreetViewUrl(lat, lng)}" target="_blank" rel="noopener noreferrer" class="btn btn-teal btn-sm">Open Street View</a>
+           <a href="${buildSatelliteMapsUrl(lat, lng)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Open Satellite View</a>
+         </div>`
       : "";
 
     containerEl.innerHTML = `
       <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.25rem;text-align:center;color:var(--text-secondary);background:#f1f5f9;">
         <strong>Map Preview (${global.CivicAuth.escapeHtml(label || "Location")})</strong>
         <p style="margin:0.4rem 0 0.75rem;font-size:0.86rem;">${global.CivicAuth.escapeHtml(coordsText)}</p>
-        ${osmLink}
+        ${links}
       </div>
     `;
   }
@@ -34,7 +143,7 @@
     if (!el) return null;
 
     if (!isLeafletReady()) {
-      renderOfflineFallback(el, initialLat, initialLng, "Shivamogga Interactive Map");
+      renderOfflineFallback(el, initialLat, initialLng, "Karnataka Interactive Map");
       return {
         setCoordinates(lat, lng) {
           renderOfflineFallback(el, lat, lng, "Selected Coordinates");
@@ -44,12 +153,13 @@
 
     const startLat = typeof initialLat === "number" ? initialLat : DEFAULT_CENTER[0];
     const startLng = typeof initialLng === "number" ? initialLng : DEFAULT_CENTER[1];
+    const startZoom = typeof initialLat === "number" ? 17 : 8;
 
-    const map = global.L.map(containerId).setView([startLat, startLng], 14);
-    global.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19,
-    }).addTo(map);
+    const map = global.L.map(containerId, { maxZoom: 19 }).setView(
+      [startLat, startLng],
+      startZoom
+    );
+    attachLayerBar(map, el, "hybrid");
 
     let marker = null;
     if (typeof initialLat === "number" && typeof initialLng === "number") {
@@ -60,7 +170,7 @@
       });
     }
 
-    function placeMarker(lat, lng, pan = true) {
+    function placeMarker(lat, lng, pan = true, zoomLevel = 18) {
       if (!marker) {
         marker = global.L.marker([lat, lng], { draggable: true }).addTo(map);
         marker.on("dragend", () => {
@@ -71,7 +181,7 @@
         marker.setLatLng([lat, lng]);
       }
       if (pan) {
-        map.setView([lat, lng], 16);
+        map.setView([lat, lng], zoomLevel);
       }
     }
 
@@ -82,15 +192,15 @@
 
     return {
       map,
-      setCoordinates(lat, lng) {
-        placeMarker(lat, lng, true);
+      setCoordinates(lat, lng, zoomLevel = 18) {
+        placeMarker(lat, lng, true, zoomLevel);
       },
       clearMarker() {
         if (marker) {
           map.removeLayer(marker);
           marker = null;
         }
-        map.setView(DEFAULT_CENTER, 13);
+        map.setView(DEFAULT_CENTER, 8);
       },
     };
   }
@@ -114,11 +224,8 @@
       return;
     }
 
-    const map = global.L.map(containerId).setView([lat, lng], 16);
-    global.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19,
-    }).addTo(map);
+    const map = global.L.map(containerId, { maxZoom: 19 }).setView([lat, lng], 18);
+    attachLayerBar(map, el, "hybrid");
 
     global.L.marker([lat, lng])
       .addTo(map)
@@ -148,18 +255,15 @@
     if (!el) return null;
 
     if (!isLeafletReady()) {
-      renderOfflineFallback(el, DEFAULT_CENTER[0], DEFAULT_CENTER[1], "Shivamogga Complaints Map");
+      renderOfflineFallback(el, DEFAULT_CENTER[0], DEFAULT_CENTER[1], "Karnataka Complaints Map");
       return {
         updateMarkers() {},
         invalidateSize() {},
       };
     }
 
-    const map = global.L.map(containerId).setView(DEFAULT_CENTER, 13);
-    global.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19,
-    }).addTo(map);
+    const map = global.L.map(containerId, { maxZoom: 19 }).setView(DEFAULT_CENTER, 8);
+    attachLayerBar(map, el, "hybrid");
 
     const layerGroup = global.L.layerGroup().addTo(map);
 
@@ -187,12 +291,18 @@
           });
 
           const popupEl = document.createElement("div");
-          popupEl.style.minWidth = "210px";
+          popupEl.style.minWidth = "220px";
+          const locLine = cmp.gram_panchayat
+            ? `${cmp.gram_panchayat} (${cmp.village || ""})`
+            : cmp.address;
           popupEl.innerHTML = `
             <div style="font-size:0.76rem;font-weight:700;color:#175491;">${global.CivicAuth.escapeHtml(cmp.reference_id)} • ${global.CivicAuth.escapeHtml(cmp.status)}</div>
             <div style="font-weight:700;margin:0.2rem 0;color:#0d253f;">${global.CivicAuth.escapeHtml(cmp.title)}</div>
-            <div style="font-size:0.8rem;color:#4a596a;margin-bottom:0.45rem;">${global.CivicAuth.escapeHtml(cmp.category)} — ${global.CivicAuth.escapeHtml(cmp.address)}</div>
-            <button type="button" class="btn btn-primary btn-sm" data-open-id="${global.CivicAuth.escapeHtml(cmp.id)}">Inspect &amp; Manage</button>
+            <div style="font-size:0.8rem;color:#4a596a;margin-bottom:0.45rem;">${global.CivicAuth.escapeHtml(cmp.category)} — ${global.CivicAuth.escapeHtml(locLine)}</div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" data-open-id="${global.CivicAuth.escapeHtml(cmp.id)}">Inspect &amp; Manage</button>
+              <a href="${buildStreetViewUrl(cmp.latitude, cmp.longitude)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Street View</a>
+            </div>
           `;
 
           popupEl.querySelector("button").addEventListener("click", () => {
@@ -204,9 +314,9 @@
         });
 
         if (coords.length > 0) {
-          map.fitBounds(coords, { padding: [35, 35], maxZoom: 15 });
+          map.fitBounds(coords, { padding: [35, 35], maxZoom: 17 });
         } else {
-          map.setView(DEFAULT_CENTER, 13);
+          map.setView(DEFAULT_CENTER, 8);
         }
       },
     };
@@ -216,5 +326,7 @@
     createPickerMap,
     renderSingleComplaintMap,
     createMultiComplaintMap,
+    buildStreetViewUrl,
+    buildSatelliteMapsUrl,
   };
 })(window);

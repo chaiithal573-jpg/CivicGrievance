@@ -42,8 +42,42 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="cmpOffice">Local Municipal Ward / Office <span class="required-mark">*</span></label>
-              <select id="cmpOffice" class="form-control" required></select>
+              <label class="form-label" for="cmpDistrictFilter">Karnataka District (Optional Filter)</label>
+              <select id="cmpDistrictFilter" class="form-control">
+                <option value="">All Karnataka Districts (29,731 villages)</option>
+              </select>
+              <span class="form-hint">Narrow duplicate village names by district if needed.</span>
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="cmpVillageSearch">Search Karnataka Village by Spelling <span class="required-mark">*</span></label>
+              <div class="autocomplete-wrap">
+                <input
+                  type="text"
+                  id="cmpVillageSearch"
+                  class="form-control"
+                  placeholder="Start typing any Karnataka village spelling (e.g., Abbalagere, Hosahalli, Sagar, Kudremukh)..."
+                  autocomplete="off"
+                  required
+                />
+                <div id="villageAutocompleteList" class="autocomplete-list" role="listbox" aria-label="Matching Karnataka villages"></div>
+              </div>
+              <span class="form-hint" id="selectedVillageMeta">Type at least 2 letters to see matching villages across Karnataka, or click on the map / use GPS to auto-detect the nearest village.</span>
+              <span class="field-error" id="errCmpVillage"></span>
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="cmpGramPanchayat">Assign Gram Panchayat / Local Office <span class="required-mark">*</span></label>
+              <input
+                type="text"
+                id="cmpGramPanchayat"
+                list="gpSuggestionsList"
+                class="form-control"
+                placeholder="Auto-suggested from village, or enter your exact Gram Panchayat name..."
+                required
+              />
+              <datalist id="gpSuggestionsList"></datalist>
+              <span class="form-hint">Auto-suggested when you pick a village. Edit if your village falls under a neighboring headquarters Gram Panchayat or Municipal office.</span>
               <span class="field-error" id="errCmpOffice"></span>
             </div>
 
@@ -126,13 +160,17 @@
               <span class="field-error" id="errCmpAddress"></span>
 
               <div id="gpsStatusMsg" class="form-hint mb-1">
-                You can click anywhere on the Shivamogga map below to place a pin, use GPS, or rely on manual address entry alone.
+                Pick a village above or click anywhere on the Satellite / Street map below to pin exact houses, streets, or landmarks.
               </div>
 
-              <div id="submitPickerMap" class="leaflet-box" aria-label="Interactive issue location map"></div>
+              <div id="submitPickerMap" class="leaflet-box" style="height:380px;" aria-label="Interactive issue location map"></div>
 
-              <div class="coords-readout">
+              <div class="coords-readout flex-between">
                 <span>Selected GPS Coordinates: <strong id="coordsDisplay">None (Manual address only)</strong></span>
+                <div id="submitStreetViewHost" class="hidden" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                  <a id="submitStreetViewLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Open Google Street View at Pin</a>
+                  <a id="submitSatExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Open Satellite in Maps</a>
+                </div>
               </div>
             </div>
           </div>

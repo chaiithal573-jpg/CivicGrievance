@@ -5,3 +5,10 @@ __pycache__/
 .env
 *.log
 .vscode/
+.venv/
+.pytest_cache/
+instance/
+uploads/
+*.db
+*.sqlite
+*.sqlite3

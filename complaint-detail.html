@@ -50,20 +50,21 @@
 
               <div class="form-grid mt-2" style="background:#f8fafc;padding:1rem;border-radius:var(--radius-sm);border:1px solid var(--border-color);">
                 <div>
-                  <span class="text-sm text-muted">Ward / Local Office</span><br />
+                  <span class="text-sm text-muted">Gram Panchayat / Local Office</span><br />
                   <strong id="detailOffice">—</strong>
+                </div>
+                <div>
+                  <span class="text-sm text-muted">Village / Taluk / District</span><br />
+                  <strong id="detailVillageArea">—</strong>
                 </div>
                 <div>
                   <span class="text-sm text-muted">Assigned Worker / Team</span><br />
                   <strong id="detailWorker">Not yet assigned</strong>
                 </div>
                 <div>
-                  <span class="text-sm text-muted">Submitted On</span><br />
-                  <span id="detailCreatedAt">—</span>
-                </div>
-                <div>
-                  <span class="text-sm text-muted">Last Updated</span><br />
-                  <span id="detailUpdatedAt">—</span>
+                  <span class="text-sm text-muted">Submitted / Last Updated</span><br />
+                  <span id="detailCreatedAt">—</span><br />
+                  <span class="text-sm text-muted" id="detailUpdatedAt">—</span>
                 </div>
               </div>
             </div>
@@ -95,7 +96,11 @@
             <div class="card-body">
               <p class="mb-1"><strong>Address:</strong> <span id="detailAddress">—</span></p>
               <p class="text-sm text-muted mb-2" id="detailCoordsText">—</p>
-              <div id="detailMapBox" class="leaflet-box"></div>
+              <div id="detailMapBox" class="leaflet-box" style="height:360px;"></div>
+              <div id="detailStreetViewActions" class="mt-2 hidden" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <a id="detailStreetViewLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-teal btn-sm">Open Google Street View at Pin</a>
+                <a id="detailSatExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Open Satellite in Maps</a>
+              </div>
             </div>
           </section>
         </div>
