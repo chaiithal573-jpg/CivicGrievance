@@ -37,14 +37,15 @@
 
   const SHIVAMOGGA_CENTER = { lat: 13.9299, lng: 75.5681 };
 
-  // When served directly by Flask on port 5000, use same-origin relative URLs.
-  // When opened via VS Code Live Server (e.g. :5500) or another local port, point to Flask on :5000.
-  const currentHost =
-    global.location.hostname === "localhost" ? "localhost" : "127.0.0.1";
+  // On deployed hosts (e.g. Vercel) or Flask on :5000, use same-origin relative URLs.
+  // Only route to :5000 when opened on a local static server (e.g. Live Server :5500).
+  const isLocalHost =
+    global.location.hostname === "localhost" ||
+    global.location.hostname === "127.0.0.1";
   const API_BASE =
-    global.location.port === "5000" && global.location.protocol.startsWith("http")
-      ? ""
-      : "http://" + currentHost + ":5000";
+    isLocalHost && global.location.port && global.location.port !== "5000"
+      ? "http://" + global.location.hostname + ":5000"
+      : "";
 
   function resolveAssetUrl(path) {
     if (!path) return "";

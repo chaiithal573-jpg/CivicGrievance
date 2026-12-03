@@ -23,12 +23,12 @@ def iso_offset(minutes=0):
     )
 
 
-def seed_database(db_path=None, reset=False):
+def seed_database(db_path=None, reset=False, villages_csv_gz=None):
     target_db = db_path or Config.DATABASE_PATH
     if reset and os.path.exists(target_db):
         os.remove(target_db)
 
-    init_db(target_db, Config.VILLAGES_CSV_GZ)
+    init_db(target_db, villages_csv_gz if villages_csv_gz is not None else Config.VILLAGES_CSV_GZ)
     conn = get_connection(target_db)
 
     try:

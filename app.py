@@ -37,6 +37,7 @@ from db import (
     utc_now_iso,
 )
 from notifications_email import send_email_notification
+from seed import seed_database
 
 PHONE_RE = re.compile(r"^[6-9]\d{9}$")
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
@@ -58,6 +59,12 @@ def create_app(test_config=None):
 
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     init_db(app.config["DATABASE_PATH"], app.config.get("VILLAGES_CSV_GZ"))
+    if not app.config.get("TESTING"):
+        seed_database(
+            db_path=app.config["DATABASE_PATH"],
+            reset=False,
+            villages_csv_gz=app.config.get("VILLAGES_CSV_GZ"),
+        )
 
     def get_db():
         if "db" not in g:
