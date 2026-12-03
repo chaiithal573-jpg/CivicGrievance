@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Citizen Dashboard — CivicPulse Shivamogga</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="citizen-dashboard">
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <div id="siteHeader"></div>
+
+  <main id="main" class="main-content">
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <h1 id="citizenWelcomeHeading">Welcome</h1>
+          <p id="citizenAddressSubtitle">Loading your local civic profile...</p>
+        </div>
+        <div class="page-actions">
+          <a href="submit-complaint.html" class="btn btn-primary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Report New Issue
+          </a>
+        </div>
+      </div>
+
+      <div id="citizenDashAlert"></div>
+
+      <!-- Summary Cards -->
+      <section class="stats-grid" aria-label="Complaint Status Summary">
+        <div class="stat-card">
+          <span class="stat-label">Total Submitted</span>
+          <span class="stat-value" id="citStatTotal">0</span>
+          <span class="stat-note">Your recorded grievances</span>
+        </div>
+        <div class="stat-card pending">
+          <span class="stat-label">Pending</span>
+          <span class="stat-value" id="citStatPending">0</span>
+          <span class="stat-note">Awaiting review</span>
+        </div>
+        <div class="stat-card assigned">
+          <span class="stat-label">Assigned</span>
+          <span class="stat-value" id="citStatAssigned">0</span>
+          <span class="stat-note">Team allocated</span>
+        </div>
+        <div class="stat-card progress">
+          <span class="stat-label">In Progress</span>
+          <span class="stat-value" id="citStatProgress">0</span>
+          <span class="stat-note">Work underway</span>
+        </div>
+        <div class="stat-card resolved">
+          <span class="stat-label">Resolved</span>
+          <span class="stat-value" id="citStatResolved">0</span>
+          <span class="stat-note">Closed by staff</span>
+        </div>
+      </section>
+
+      <div class="dashboard-split">
+        <!-- Left: Complaint History Table -->
+        <section class="card" aria-labelledby="myComplaintsHeading">
+          <div class="card-header">
+            <h2 id="myComplaintsHeading">My Complaint History</h2>
+            <span class="text-sm text-muted" id="citCountCaption">0 records</span>
+          </div>
+
+          <div class="toolbar">
+            <input
+              type="search"
+              id="citSearchInput"
+              class="form-control toolbar-search"
+              placeholder="Search by Reference ID, title, or address..."
+              aria-label="Search my complaints"
+            />
+            <select id="citStatusFilter" class="form-control toolbar-select" aria-label="Filter by status">
+              <option value="">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+            <select id="citCategoryFilter" class="form-control toolbar-select" aria-label="Filter by category">
+              <option value="">All Categories</option>
+            </select>
+            <button type="button" id="citResetFiltersBtn" class="btn btn-secondary btn-sm">Clear</button>
+          </div>
+
+          <div id="citComplaintsContainer"></div>
+        </section>
+
+        <!-- Right: In-App Notifications -->
+        <aside class="card" aria-labelledby="notificationsHeading">
+          <div class="card-header">
+            <h2 id="notificationsHeading">
+              Status Updates
+              <span id="unreadBadge" class="status-badge in-progress hidden" style="margin-left:0.35rem;">0 new</span>
+            </h2>
+            <button type="button" id="markAllReadBtn" class="btn btn-ghost btn-sm">Mark all read</button>
+          </div>
+          <div class="card-body">
+            <div id="citNotificationsList" class="notif-list"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

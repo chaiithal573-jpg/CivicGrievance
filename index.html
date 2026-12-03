@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicPulse Shivamogga — Public Grievance &amp; Civic Issue Reporting System</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="landing">
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <div id="siteHeader"></div>
+
+  <main id="main" class="hero-backdrop">
+    <div class="container">
+      <div id="landingNoticeHost"></div>
+
+      <div class="landing-grid">
+        <div>
+          <span class="hero-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            Shivamogga, Karnataka • Academic Civic Prototype
+          </span>
+
+          <h1 class="hero-title">Report Local Civic Issues. Track Every Resolution Step.</h1>
+
+          <p class="hero-lead">
+            A connected citizen-to-authority portal for reporting potholes, streetlight outages,
+            drainage blockages, garbage overflow, and water supply leaks across Shivamogga wards.
+          </p>
+
+          <div class="hero-highlights">
+            <div class="hero-highlight-item">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <div>
+                <strong>Photo &amp; GPS Evidence</strong><br />
+                <span>Attach camera photos, pinpoint GPS location, or enter street address manually.</span>
+              </div>
+            </div>
+
+            <div class="hero-highlight-item">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+              <div>
+                <strong>Unique Reference Tracking</strong><br />
+                <span>Every submission receives a trackable ID with timestamped status history.</span>
+              </div>
+            </div>
+
+            <div class="hero-highlight-item">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+              <div>
+                <strong>Role-Separated Dashboards</strong><br />
+                <span>Citizens view only their own records; municipal staff manage assignments.</span>
+              </div>
+            </div>
+
+            <div class="hero-highlight-item">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                <line x1="8" y1="2" x2="8" y2="18"></line>
+                <line x1="16" y1="6" x2="16" y2="22"></line>
+              </svg>
+              <div>
+                <strong>Interactive Ward Map</strong><br />
+                <span>Leaflet + OpenStreetMap view with manual-address fallback for non-GPS reports.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section class="portal-card" aria-labelledby="portalHeading">
+          <div class="portal-card-header">
+            <h2 id="portalHeading">Choose Your Access Portal</h2>
+            <p>Select Citizen or Authority login to continue.</p>
+          </div>
+
+          <div id="activeSessionBanner" class="hidden"></div>
+
+          <div class="role-choice-list">
+            <div class="role-choice-box">
+              <div class="role-choice-top">
+                <div class="role-icon citizen" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                </div>
+                <div>
+                  <h3>Citizen Portal</h3>
+                  <p>Submit local civic grievances, upload photos, and track repair progress.</p>
+                </div>
+              </div>
+              <div class="role-choice-actions">
+                <a href="citizen-login.html" class="btn btn-primary">Citizen Login</a>
+                <a href="citizen-register.html" class="btn btn-secondary">New Citizen? Register</a>
+              </div>
+            </div>
+
+            <div class="role-choice-box">
+              <div class="role-choice-top">
+                <div class="role-icon authority" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </div>
+                <div>
+                  <h3>Authority / Office Staff</h3>
+                  <p>Review incoming complaints, inspect evidence, assign field teams, and update status.</p>
+                </div>
+              </div>
+              <div class="role-choice-actions">
+                <a href="authority-login.html" class="btn btn-teal">Authority Login</a>
+              </div>
+              <p class="form-hint mb-0">
+                Staff accounts are created via administrative setup only; public sign-up is disabled.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-2 pt-1 flex-between" style="border-top:1px solid var(--border-color);padding-top:0.85rem;">
+            <span class="text-sm text-muted">Testing the prototype?</span>
+            <button type="button" id="resetDemoBtn" class="btn btn-ghost btn-sm">Reset Seeded Demo Data</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

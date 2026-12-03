@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Authority Staff Login — CivicPulse Shivamogga</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="authority-login">
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <div id="siteHeader"></div>
+
+  <main id="main" class="hero-backdrop">
+    <div class="container">
+      <div class="auth-wrapper">
+        <section class="auth-card" aria-labelledby="authorityLoginTitle">
+          <div class="auth-card-header">
+            <span class="role-pill authority">Authorised Municipal Staff</span>
+            <h1 id="authorityLoginTitle">Authority Console Sign In</h1>
+            <p>Restricted access for municipal officers to review, assign, and resolve civic complaints.</p>
+          </div>
+
+          <div id="authorityLoginAlert"></div>
+
+          <form id="authorityLoginForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="authLoginId">Official Email or Phone <span class="required-mark">*</span></label>
+              <input type="text" id="authLoginId" class="form-control" placeholder="officer@shivamogga.civic" required autocomplete="username" />
+              <span class="field-error" id="errAuthLoginId"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="authLoginPw">Password <span class="required-mark">*</span></label>
+              <div class="password-wrap">
+                <input type="password" id="authLoginPw" class="form-control" placeholder="Enter officer password" required autocomplete="current-password" />
+                <button type="button" class="password-toggle" data-toggle-pw="authLoginPw">Show</button>
+              </div>
+              <span class="field-error" id="errAuthLoginPw"></span>
+            </div>
+
+            <button type="submit" id="authLoginBtn" class="btn btn-teal btn-block">Sign In to Authority Dashboard</button>
+          </form>
+
+          <div class="alert alert-warning mt-2" style="flex-direction:column;gap:0.45rem;">
+            <div><strong>Seeded Demo Authority Credentials</strong></div>
+            <div class="text-sm">Email: <code>officer@shivamogga.civic</code> &nbsp;|&nbsp; Password: <code>Authority@123</code></div>
+            <div>
+              <button type="button" id="fillDemoAuthorityBtn" class="btn btn-secondary btn-sm">Fill Demo Authority Credentials</button>
+            </div>
+          </div>
+
+          <p class="form-hint mb-0">
+            Security note: Authority accounts cannot be created via public registration. In production, access is verified server-side on every Flask route.
+          </p>
+
+          <div class="mt-2 flex-between text-sm">
+            <a href="index.html" class="text-muted">&larr; Back to Portal Selection</a>
+            <a href="citizen-login.html">Citizen Login &rarr;</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

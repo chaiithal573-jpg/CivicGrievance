@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Citizen Registration — CivicPulse Shivamogga</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="citizen-register">
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <div id="siteHeader"></div>
+
+  <main id="main" class="hero-backdrop">
+    <div class="container">
+      <div class="auth-wrapper wide">
+        <section class="auth-card" aria-labelledby="registerTitle">
+          <div class="auth-card-header">
+            <span class="role-pill citizen">Citizen Account</span>
+            <h1 id="registerTitle">Create Citizen Account</h1>
+            <p>Register to report civic issues and track resolution updates in your area.</p>
+          </div>
+
+          <div id="registerAlert"></div>
+
+          <form id="citizenRegisterForm" novalidate>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="regFullName">Full Name <span class="required-mark">*</span></label>
+                <input type="text" id="regFullName" class="form-control" placeholder="e.g., Kavya Sharma" required autocomplete="name" />
+                <span class="field-error" id="errRegFullName"></span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="regPhone">Phone Number <span class="required-mark">*</span></label>
+                <input type="tel" id="regPhone" class="form-control" placeholder="10-digit mobile (e.g., 9845012345)" required maxlength="10" autocomplete="tel" />
+                <span class="field-error" id="errRegPhone"></span>
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label" for="regEmail">Email Address <span class="required-mark">*</span></label>
+                <input type="email" id="regEmail" class="form-control" placeholder="name@example.com" required autocomplete="email" />
+                <span class="field-error" id="errRegEmail"></span>
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label" for="regStreet">Street / Area Address <span class="required-mark">*</span></label>
+                <input type="text" id="regStreet" class="form-control" placeholder="House No., Cross / Road, Locality" required autocomplete="street-address" />
+                <span class="field-error" id="errRegStreet"></span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="regCity">City / Town <span class="required-mark">*</span></label>
+                <input type="text" id="regCity" class="form-control" value="Shivamogga" required autocomplete="address-level2" />
+                <span class="field-error" id="errRegCity"></span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="regPin">PIN Code <span class="required-mark">*</span></label>
+                <input type="text" id="regPin" class="form-control" placeholder="6-digit PIN (e.g., 577201)" required maxlength="6" autocomplete="postal-code" />
+                <span class="field-error" id="errRegPin"></span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="regPassword">Password <span class="required-mark">*</span></label>
+                <div class="password-wrap">
+                  <input type="password" id="regPassword" class="form-control" placeholder="Minimum 6 characters" required autocomplete="new-password" />
+                  <button type="button" class="password-toggle" data-toggle-pw="regPassword">Show</button>
+                </div>
+                <span class="field-error" id="errRegPassword"></span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="regConfirmPassword">Confirm Password <span class="required-mark">*</span></label>
+                <div class="password-wrap">
+                  <input type="password" id="regConfirmPassword" class="form-control" placeholder="Re-enter password" required autocomplete="new-password" />
+                  <button type="button" class="password-toggle" data-toggle-pw="regConfirmPassword">Show</button>
+                </div>
+                <span class="field-error" id="errRegConfirmPassword"></span>
+              </div>
+            </div>
+
+            <div class="mt-2">
+              <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-block">Create Citizen Account</button>
+            </div>
+          </form>
+
+          <div class="mt-2 flex-between text-sm">
+            <span class="text-muted">Already registered? <a href="citizen-login.html" class="fw-600">Sign in to Citizen Portal</a></span>
+            <a href="index.html" class="text-muted">&larr; Back to Portal Selection</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

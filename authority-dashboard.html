@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Authority Dashboard — CivicPulse Shivamogga</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="authority-dashboard">
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <div id="siteHeader"></div>
+
+  <main id="main" class="main-content">
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <h1>Authority Grievance Management Console</h1>
+          <p id="authorityOfficerSubtitle">Shivamogga Municipal Staff Workspace</p>
+        </div>
+        <div class="page-actions">
+          <div class="view-tabs" role="tablist" aria-label="Dashboard View Mode">
+            <button type="button" class="view-tab active" id="tabListView" role="tab" aria-selected="true">
+              Complaint Queue
+            </button>
+            <button type="button" class="view-tab" id="tabMapView" role="tab" aria-selected="false">
+              Map View (Leaflet)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="authorityNewIncomingBanner"></div>
+
+      <!-- Summary KPI Cards -->
+      <section class="stats-grid" aria-label="Authority Dashboard Totals">
+        <div class="stat-card">
+          <span class="stat-label">Total Complaints</span>
+          <span class="stat-value" id="authStatTotal">0</span>
+          <span class="stat-note">All registered issues</span>
+        </div>
+        <div class="stat-card pending">
+          <span class="stat-label">Pending Triage</span>
+          <span class="stat-value" id="authStatPending">0</span>
+          <span class="stat-note">New incoming queue</span>
+        </div>
+        <div class="stat-card assigned">
+          <span class="stat-label">Assigned</span>
+          <span class="stat-value" id="authStatAssigned">0</span>
+          <span class="stat-note">Worker allocated</span>
+        </div>
+        <div class="stat-card progress">
+          <span class="stat-label">In Progress</span>
+          <span class="stat-value" id="authStatProgress">0</span>
+          <span class="stat-note">Active field work</span>
+        </div>
+        <div class="stat-card resolved">
+          <span class="stat-label">Resolved</span>
+          <span class="stat-value" id="authStatResolved">0</span>
+          <span class="stat-note">Completed &amp; closed</span>
+        </div>
+      </section>
+
+      <!-- Shared Search & Filter Bar -->
+      <section class="card mb-2">
+        <div class="toolbar">
+          <input
+            type="search"
+            id="authSearchInput"
+            class="form-control toolbar-search"
+            placeholder="Search by Ref ID, title, citizen name, or street address..."
+            aria-label="Search all complaints"
+          />
+          <select id="authStatusFilter" class="form-control toolbar-select" aria-label="Filter by status">
+            <option value="">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+          <select id="authCategoryFilter" class="form-control toolbar-select" aria-label="Filter by category">
+            <option value="">All Categories</option>
+          </select>
+          <button type="button" id="authResetFiltersBtn" class="btn btn-secondary btn-sm">Clear Filters</button>
+        </div>
+
+        <!-- List View Panel -->
+        <div id="authorityListPanel">
+          <div class="card-header" style="border-top:none;">
+            <h2>All Citizen Complaints</h2>
+            <span class="text-sm text-muted" id="authCountCaption">0 records</span>
+          </div>
+          <div id="authComplaintsTableHost"></div>
+        </div>
+
+        <!-- Map View Panel -->
+        <div id="authorityMapPanel" class="hidden">
+          <div class="card-body">
+            <div class="flex-between mb-2">
+              <div>
+                <h2 style="margin:0 0 0.2rem;font-size:1.05rem;color:var(--brand-navy);">Shivamogga Civic Issues Map</h2>
+                <span class="text-sm text-muted">Click any marker to inspect details, assign a worker, or update status.</span>
+              </div>
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <span class="status-badge pending">Pending</span>
+                <span class="status-badge assigned">Assigned</span>
+                <span class="status-badge in-progress">In Progress</span>
+                <span class="status-badge resolved">Resolved</span>
+              </div>
+            </div>
+
+            <div id="authorityOverviewMap" class="leaflet-box tall"></div>
+
+            <!-- Fallback list for complaints without GPS coordinates -->
+            <div class="mt-3">
+              <h3 style="margin:0 0 0.4rem;font-size:1rem;color:var(--brand-navy);">
+                Complaints Without GPS Coordinates (Manual Address Fallback)
+              </h3>
+              <p class="text-sm text-muted mb-1">
+                Citizens who denied GPS or entered a street address manually appear below so no complaint is missed on the map.
+              </p>
+              <div id="noGpsFallbackList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Authority Inspect, Assign & Status Update Modal -->
+  <div id="authorityInspectModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalCmpTitle">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <span id="modalCmpRef" class="ref-code">---</span>
+          <span id="modalCmpStatusBadge" class="status-badge pending" style="margin-left:0.4rem;">---</span>
+          <h2 id="modalCmpTitle" class="mt-1">Complaint Details</h2>
+        </div>
+        <button type="button" class="modal-close" id="closeInspectModalX" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="detail-grid" style="grid-template-columns:1.1fr 0.9fr;">
+          <!-- Left: Complaint Details, Photo, Citizen Info -->
+          <div>
+            <div class="mb-2">
+              <span id="modalCmpCategory" class="category-chip">---</span>
+              <span class="text-sm text-muted" id="modalCmpDate" style="margin-left:0.5rem;">---</span>
+            </div>
+
+            <p id="modalCmpDesc" style="white-space:pre-line;margin-top:0;"></p>
+
+            <div style="background:#f8fafc;border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:0.85rem;font-size:0.88rem;display:grid;gap:0.4rem;" class="mb-2">
+              <div><strong>Citizen:</strong> <span id="modalCmpCitizen">---</span></div>
+              <div><strong>Contact:</strong> <span id="modalCmpContact">---</span></div>
+              <div><strong>Ward / Office:</strong> <span id="modalCmpOffice">---</span></div>
+              <div><strong>Location Address:</strong> <span id="modalCmpAddress">---</span></div>
+              <div><strong>GPS Coordinates:</strong> <span id="modalCmpCoords">---</span></div>
+            </div>
+
+            <div id="modalCmpPhotoHost" class="mb-2"></div>
+
+            <h3 style="font-size:0.95rem;color:var(--brand-navy);margin:1rem 0 0.6rem;">Update History</h3>
+            <ol id="modalCmpTimeline" class="timeline"></ol>
+          </div>
+
+          <!-- Right: Assignment & Status Form -->
+          <div>
+            <form id="authorityManageForm" class="card" style="background:#fafcff;" novalidate>
+              <div class="card-header">
+                <h3>Assign &amp; Update Status</h3>
+              </div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label class="form-label" for="authPresetWorker">Select Municipal Team / Worker</label>
+                  <select id="authPresetWorker" class="form-control">
+                    <option value="">-- Choose team or type custom below --</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="authCustomWorker">Assigned Worker / Team Name</label>
+                  <input
+                    type="text"
+                    id="authCustomWorker"
+                    class="form-control"
+                    placeholder="e.g., Roads & Civil Squad A / Mr. Santosh"
+                  />
+                  <span class="form-hint">Select a preset above or enter any worker/team name.</span>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="authNewStatus">Complaint Status <span class="required-mark">*</span></label>
+                  <select id="authNewStatus" class="form-control" required>
+                    <option value="Pending">Pending</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="authProgressNote">Progress / Internal Note</label>
+                  <textarea
+                    id="authProgressNote"
+                    class="form-control"
+                    style="min-height:90px;"
+                    placeholder="Add inspection findings, scheduled repair date, or resolution summary..."
+                  ></textarea>
+                </div>
+
+                <div id="modalManageError"></div>
+
+                <button type="submit" id="saveManageBtn" class="btn btn-teal btn-block">
+                  Save Assignment &amp; Status Update
+                </button>
+                <a id="modalFullPageLink" href="#" class="btn btn-secondary btn-block btn-sm mt-1">
+                  Open Full Tracking Page
+                </a>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="closeInspectModalBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="siteFooter"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/map-utils.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

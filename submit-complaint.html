@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Submit Civic Complaint — CivicPulse Shivamogga</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="submit-complaint">
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <div id="siteHeader"></div>
+
+  <main id="main" class="main-content">
+    <div class="container-narrow">
+      <div class="page-header">
+        <div>
+          <h1>Report a Civic Issue</h1>
+          <p>Provide accurate details, a photo if available, and the location so municipal staff can take action.</p>
+        </div>
+        <div class="page-actions">
+          <a href="citizen-dashboard.html" class="btn btn-secondary">&larr; Back to Dashboard</a>
+        </div>
+      </div>
+
+      <div id="submitAlert"></div>
+
+      <form id="submitComplaintForm" class="card" novalidate>
+        <div class="card-header">
+          <h2>Complaint Details</h2>
+          <span class="text-sm text-muted">Fields marked <span class="required-mark">*</span> are mandatory</span>
+        </div>
+
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="cmpCategory">Issue Category <span class="required-mark">*</span></label>
+              <select id="cmpCategory" class="form-control" required>
+                <option value="">Select a civic category...</option>
+              </select>
+              <span class="field-error" id="errCmpCategory"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="cmpOffice">Local Municipal Ward / Office <span class="required-mark">*</span></label>
+              <select id="cmpOffice" class="form-control" required></select>
+              <span class="field-error" id="errCmpOffice"></span>
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="cmpTitle">Short Issue Title <span class="required-mark">*</span></label>
+              <input
+                type="text"
+                id="cmpTitle"
+                class="form-control"
+                maxlength="120"
+                placeholder="e.g., Broken streetlight near Vidyanagar 2nd Cross"
+                required
+              />
+              <span class="form-hint">Keep it concise and descriptive (5–120 characters).</span>
+              <span class="field-error" id="errCmpTitle"></span>
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="cmpDescription">Detailed Description <span class="required-mark">*</span></label>
+              <textarea
+                id="cmpDescription"
+                class="form-control"
+                maxlength="1200"
+                placeholder="Describe the severity, landmark, safety hazard, and how long the issue has persisted..."
+                required
+              ></textarea>
+              <span class="field-error" id="errCmpDescription"></span>
+            </div>
+
+            <!-- Photo Upload & Camera Capture -->
+            <div class="form-group full">
+              <label class="form-label">Photo Evidence (Optional, Recommended — JPG/PNG/WebP up to 5 MB)</label>
+              <div class="upload-zone">
+                <p class="mb-0 text-sm text-muted">
+                  Attach an image from your device or capture directly with your mobile camera.
+                </p>
+                <div class="upload-actions">
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    Choose Photo File
+                    <input type="file" id="cmpPhotoFile" accept="image/jpeg,image/png,image/webp" class="hidden" />
+                  </label>
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    Use Camera Capture
+                    <input type="file" id="cmpCameraFile" accept="image/*" capture="environment" class="hidden" />
+                  </label>
+                </div>
+
+                <div id="photoPreviewWrap" class="image-preview-wrap">
+                  <img id="photoPreviewImg" src="" alt="Selected complaint photo preview" />
+                  <div class="flex-between">
+                    <span id="photoFileName" class="text-sm text-muted"></span>
+                    <button type="button" id="removePhotoBtn" class="btn btn-danger btn-sm">Remove Photo</button>
+                  </div>
+                </div>
+              </div>
+              <span class="field-error" id="errCmpPhoto"></span>
+            </div>
+
+            <!-- Location & Leaflet Map Picker -->
+            <div class="form-group full">
+              <div class="flex-between mb-1">
+                <label class="form-label mb-0" for="cmpAddress">Location &amp; Street / Area Address <span class="required-mark">*</span></label>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                  <button type="button" id="detectGpsBtn" class="btn btn-teal btn-sm">
+                    Use My GPS Location
+                  </button>
+                  <button type="button" id="clearGpsBtn" class="btn btn-ghost btn-sm">
+                    Clear Map Pin
+                  </button>
+                </div>
+              </div>
+
+              <input
+                type="text"
+                id="cmpAddress"
+                class="form-control mb-1"
+                placeholder="Enter readable street, cross, landmark, or area in Shivamogga..."
+                required
+              />
+              <span class="field-error" id="errCmpAddress"></span>
+
+              <div id="gpsStatusMsg" class="form-hint mb-1">
+                You can click anywhere on the Shivamogga map below to place a pin, use GPS, or rely on manual address entry alone.
+              </div>
+
+              <div id="submitPickerMap" class="leaflet-box" aria-label="Interactive issue location map"></div>
+
+              <div class="coords-readout">
+                <span>Selected GPS Coordinates: <strong id="coordsDisplay">None (Manual address only)</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="justify-content:space-between;">
+          <a href="citizen-dashboard.html" class="btn btn-secondary">Cancel</a>
+          <button type="submit" id="submitComplaintBtn" class="btn btn-primary">Review &amp; Submit Complaint</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/map-utils.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
