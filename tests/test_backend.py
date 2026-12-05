@@ -329,6 +329,66 @@ class CivicGrievanceBackendTests(unittest.TestCase):
         self.assertEqual(updated["gram_panchayat"], "Abbalagere Gram Panchayat (HQ)")
         self.assertEqual(updated["assigned_worker"], "Gram Panchayat PDO / Village Secretary")
 
+    def test_vercel_rewrite_path_middleware_serves_static_pages_and_api(self):
+        from api.index import VercelPathMiddleware
+
+        wrapped = self.app
+        original_wsgi = wrapped.wsgi_app
+        wrapped.wsgi_app = VercelPathMiddleware(original_wsgi)
+        try:
+            client = wrapped.test_client()
+
+            home = client.get("/api/index?__path=/")
+            self.assertEqual(home.status_code, 200)
+            self.assertIn(b"CivicPulse Shivamogga", home.data)
+            home.close()
+
+            css = client.get("/api/index?__path=/css/styles.css")
+            self.assertEqual(css.status_code, 200)
+            self.assertIn("text/css", css.content_type)
+            css.close()
+
+            js = client.get("/api/index?__path=/js/app.js")
+            self.assertEqual(js.status_code, 200)
+            self.assertIn("javascript", js.content_type)
+            js.close()
+
+            hero = client.get("/api/index?__path=/assets/images/civic-hero.jpg")
+            self.assertEqual(hero.status_code, 200)
+            self.assertIn("image/jpeg", hero.content_type)
+            hero.close()
+
+            for page, marker in (
+                ("/citizen-login.html", b"Citizen Sign In"),
+                ("/citizen-register.html", b"Create Citizen Account"),
+                ("/authority-login.html", b"Authority Console Sign In"),
+            ):
+                resp = client.get(f"/api/index?__path={page}")
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn(marker, resp.data)
+                resp.close()
+
+            search = client.get("/api/index?__path=/api/villages/search&q=Abbalagere")
+            self.assertEqual(search.status_code, 200)
+            self.assertEqual(search.get_json()["villages"][0]["name"], "Abbalagere")
+
+            login = client.post(
+                "/api/index?__path=/api/auth/login",
+                json={
+                    "identifier": "ananya.rao@example.com",
+                    "password": "Citizen@123",
+                    "expected_role": "citizen",
+                },
+            )
+            self.assertEqual(login.status_code, 200)
+
+            dash = client.get("/api/index?__path=/citizen-dashboard.html")
+            self.assertEqual(dash.status_code, 200)
+            self.assertIn(b"My Complaint History", dash.data)
+            dash.close()
+        finally:
+            wrapped.wsgi_app = original_wsgi
+
 
 if __name__ == "__main__":
     unittest.main()
