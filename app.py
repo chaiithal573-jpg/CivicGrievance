@@ -9,6 +9,7 @@ from io import BytesIO
 import math
 import os
 import re
+import threading
 import uuid
 
 from flask import (
@@ -20,9 +21,13 @@ from flask import (
     send_from_directory,
     session,
 )
-from PIL import Image, UnidentifiedImageError
+try:
+    from PIL import Image, UnidentifiedImageError
+except ImportError:  # pragma: no cover - pure-Python fallback if Pillow is absent
+    Image = None
+    UnidentifiedImageError = OSError
 from werkzeug.exceptions import RequestEntityTooLarge
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import check_password_hash
 from werkzeug.utils import secure_filename
 
 from config import BASE_DIR, Config
@@ -31,6 +36,7 @@ from db import (
     LOCAL_OFFICES,
     STATUSES,
     get_connection,
+    hash_password_safe,
     init_db,
     row_to_dict,
     sanitize_user,
@@ -57,16 +63,40 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
-    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
-    init_db(app.config["DATABASE_PATH"], app.config.get("VILLAGES_CSV_GZ"))
-    if not app.config.get("TESTING"):
-        seed_database(
-            db_path=app.config["DATABASE_PATH"],
-            reset=False,
-            villages_csv_gz=app.config.get("VILLAGES_CSV_GZ"),
-        )
+    init_lock = threading.Lock()
+    runtime_state = {"ready": False}
+
+    def ensure_runtime_ready():
+        if runtime_state["ready"]:
+            return
+        with init_lock:
+            if runtime_state["ready"]:
+                return
+            try:
+                os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+            except OSError:
+                app.config["UPLOAD_FOLDER"] = "/tmp/uploads"
+                os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+            try:
+                init_db(app.config["DATABASE_PATH"], app.config.get("VILLAGES_CSV_GZ"))
+            except OSError:
+                app.config["DATABASE_PATH"] = "/tmp/civic_grievance.db"
+                init_db(app.config["DATABASE_PATH"], app.config.get("VILLAGES_CSV_GZ"))
+
+            if not app.config.get("TESTING"):
+                seed_database(
+                    db_path=app.config["DATABASE_PATH"],
+                    reset=False,
+                    villages_csv_gz=app.config.get("VILLAGES_CSV_GZ"),
+                )
+            runtime_state["ready"] = True
+
+    if app.config.get("TESTING"):
+        ensure_runtime_ready()
 
     def get_db():
+        ensure_runtime_ready()
         if "db" not in g:
             g.db = get_connection(app.config["DATABASE_PATH"])
         return g.db
@@ -83,6 +113,7 @@ def create_app(test_config=None):
             origin = request.headers.get("Origin", "")
             if LOCAL_ORIGIN_RE.match(origin):
                 return ("", 204)
+        ensure_runtime_ready()
 
     @app.after_request
     def add_cors_headers(response):
@@ -203,12 +234,22 @@ def create_app(test_config=None):
         if len(raw_bytes) > app.config["MAX_CONTENT_LENGTH"]:
             raise ValueError("Image size must be 5 MB or less.")
 
-        try:
-            with Image.open(BytesIO(raw_bytes)) as img:
-                img_format = (img.format or "").upper()
-                img.verify()
-        except (UnidentifiedImageError, OSError):
-            raise ValueError("Invalid or corrupted image file.")
+        if Image is not None:
+            try:
+                with Image.open(BytesIO(raw_bytes)) as img:
+                    img_format = (img.format or "").upper()
+                    img.verify()
+            except (UnidentifiedImageError, OSError):
+                raise ValueError("Invalid or corrupted image file.")
+        else:
+            if raw_bytes.startswith(b"\xff\xd8\xff"):
+                img_format = "JPEG"
+            elif raw_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+                img_format = "PNG"
+            elif raw_bytes[:4] == b"RIFF" and raw_bytes[8:12] == b"WEBP":
+                img_format = "WEBP"
+            else:
+                raise ValueError("Invalid or corrupted image file.")
 
         canonical_ext = PILLOW_FORMAT_TO_EXT.get(img_format)
         if not canonical_ext:
@@ -225,6 +266,7 @@ def create_app(test_config=None):
     # =========================================================================
     @app.route("/")
     @app.route("/index.html")
+    @app.route("/api/index")
     def serve_index():
         return send_from_directory(BASE_DIR, "index.html")
 
@@ -347,7 +389,7 @@ def create_app(test_config=None):
                 street_address,
                 city,
                 pin_code,
-                generate_password_hash(password),
+                hash_password_safe(password),
                 created_at,
             ),
         )

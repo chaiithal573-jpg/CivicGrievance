@@ -3,7 +3,12 @@
 import os
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+IS_VERCEL = bool(
+    os.environ.get("VERCEL")
+    or os.environ.get("VERCEL_ENV")
+    or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+    or not os.access(BASE_DIR, os.W_OK)
+)
 
 
 class Config:
@@ -26,7 +31,7 @@ class Config:
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = IS_VERCEL
+    SESSION_COOKIE_SECURE = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
     # Optional SMTP Email Configuration (never hard-coded)
     SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()

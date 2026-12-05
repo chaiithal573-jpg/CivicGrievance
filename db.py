@@ -8,6 +8,7 @@ import csv
 import gzip
 import os
 import sqlite3
+from werkzeug.security import generate_password_hash
 
 CATEGORIES = [
     "Road/Pothole",
@@ -215,3 +216,8 @@ def sanitize_user(user_row):
     data = dict(user_row)
     data.pop("password_hash", None)
     return data
+
+
+def hash_password_safe(password):
+    """Hash passwords using pbkdf2:sha256 for portable, low-memory serverless compatibility."""
+    return generate_password_hash(password, method="pbkdf2:sha256")

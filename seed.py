@@ -11,10 +11,9 @@ Usage:
 import argparse
 from datetime import datetime, timedelta, timezone
 import os
-from werkzeug.security import generate_password_hash
 
 from config import Config
-from db import get_connection, init_db
+from db import get_connection, hash_password_safe, init_db
 
 
 def iso_offset(minutes=0):
@@ -46,7 +45,7 @@ def seed_database(db_path=None, reset=False, villages_csv_gz=None):
                 "14, 2nd Cross, Gopalagowda Extension",
                 "Shivamogga",
                 "577205",
-                generate_password_hash("Citizen@123"),
+                hash_password_safe("Citizen@123"),
                 "citizen",
                 iso_offset(-4320),
             ),
@@ -57,7 +56,7 @@ def seed_database(db_path=None, reset=False, villages_csv_gz=None):
                 "28, 100 Feet Road, Vinoba Nagar",
                 "Shivamogga",
                 "577204",
-                generate_password_hash("Citizen@123"),
+                hash_password_safe("Citizen@123"),
                 "citizen",
                 iso_offset(-3600),
             ),
@@ -68,7 +67,7 @@ def seed_database(db_path=None, reset=False, villages_csv_gz=None):
                 "Shivamogga City Corporation, B.H. Road",
                 "Shivamogga",
                 "577201",
-                generate_password_hash("Authority@123"),
+                hash_password_safe("Authority@123"),
                 "authority",
                 iso_offset(-10080),
             ),
