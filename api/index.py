@@ -34,11 +34,10 @@ class VercelPathMiddleware:
                 "",
                 "/",
                 "/api/index",
+                "/api/index/",
                 "/api/index.py",
             ):
-                if not restored_path.startswith("/"):
-                    restored_path = "/" + restored_path
-                environ["PATH_INFO"] = restored_path
+                environ["PATH_INFO"] = "/" + restored_path.lstrip("/")
 
         return self.wsgi_app(environ, start_response)
 
