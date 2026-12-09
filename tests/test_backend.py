@@ -267,6 +267,23 @@ class CivicGrievanceBackendTests(unittest.TestCase):
         self.assertEqual(evil_resp.status_code, 200)
         self.assertIsNone(evil_resp.headers.get("Access-Control-Allow-Origin"))
 
+        lan_preflight = self.client.options(
+            "/api/complaints",
+            headers={
+                "Origin": "http://192.168.1.25:5500",
+                "Access-Control-Request-Headers": "Content-Type, X-Requested-With",
+            },
+        )
+        self.assertEqual(lan_preflight.status_code, 204)
+        self.assertEqual(
+            lan_preflight.headers.get("Access-Control-Allow-Origin"),
+            "http://192.168.1.25:5500",
+        )
+        self.assertIn(
+            "X-Requested-With",
+            lan_preflight.headers.get("Access-Control-Allow-Headers", ""),
+        )
+
     def test_karnataka_villages_autocomplete_nearest_and_gram_panchayat_assignment(self):
         # 1. Verify districts endpoint returns Karnataka districts
         dist_resp = self.client.get("/api/villages/districts")

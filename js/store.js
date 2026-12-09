@@ -38,13 +38,20 @@
   const SHIVAMOGGA_CENTER = { lat: 13.9299, lng: 75.5681 };
 
   // On deployed hosts (e.g. Vercel) or Flask on :5000, use same-origin relative URLs.
-  // Only route to :5000 when opened on a local static server (e.g. Live Server :5500).
+  // When opened on a local static server (e.g. Live Server :5500) or file://, point to Flask on :5000.
+  const host = global.location.hostname || "";
   const isLocalHost =
-    global.location.hostname === "localhost" ||
-    global.location.hostname === "127.0.0.1";
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "[::1]" ||
+    /^192\.168\.\d+\.\d+$/.test(host) ||
+    /^10\.\d+\.\d+\.\d+$/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host);
   const API_BASE =
-    isLocalHost && global.location.port && global.location.port !== "5000"
-      ? "http://" + global.location.hostname + ":5000"
+    global.location.protocol === "file:"
+      ? "http://127.0.0.1:5000"
+      : isLocalHost && global.location.port && global.location.port !== "5000"
+      ? "http://" + (host === "[::1]" ? "127.0.0.1" : host) + ":5000"
       : "";
 
   function resolveAssetUrl(path) {

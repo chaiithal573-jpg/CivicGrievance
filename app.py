@@ -48,7 +48,9 @@ from seed import seed_database
 PHONE_RE = re.compile(r"^[6-9]\d{9}$")
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 PIN_RE = re.compile(r"^\d{6}$")
-LOCAL_ORIGIN_RE = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
+LOCAL_ORIGIN_RE = re.compile(
+    r"^https?://(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$"
+)
 
 PILLOW_FORMAT_TO_EXT = {
     "JPEG": ".jpg",
@@ -119,12 +121,16 @@ def create_app(test_config=None):
     def add_cors_headers(response):
         origin = request.headers.get("Origin", "")
         if LOCAL_ORIGIN_RE.match(origin):
+            req_headers = request.headers.get(
+                "Access-Control-Request-Headers", "Content-Type"
+            )
             response.headers["Access-Control-Allow-Origin"] = origin
             response.headers["Access-Control-Allow-Credentials"] = "true"
-            response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            response.headers["Access-Control-Allow-Headers"] = req_headers
             response.headers["Access-Control-Allow-Methods"] = (
                 "GET, POST, PATCH, PUT, DELETE, OPTIONS"
             )
+            response.headers["Access-Control-Max-Age"] = "600"
             response.headers.add("Vary", "Origin")
         return response
 
@@ -935,6 +941,7 @@ def create_app(test_config=None):
 app = create_app()
 
 if __name__ == "__main__":
+    host = os.environ.get("FLASK_HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", "5000"))
     debug = os.environ.get("FLASK_DEBUG", "false").lower() in {"1", "true", "yes"}
-    app.run(host="127.0.0.1", port=port, debug=debug)
+    app.run(host=host, port=port, debug=debug)
